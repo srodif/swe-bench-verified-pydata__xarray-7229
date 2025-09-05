@@ -1858,9 +1858,22 @@ def where(cond, x, y, keep_attrs=None):
     if keep_attrs is None:
         keep_attrs = _get_keep_attrs(default=False)
     if keep_attrs is True:
-        # keep the attributes of x, the second parameter, by default to
-        # be consistent with the `where` method of `DataArray` and `Dataset`
-        keep_attrs = lambda attrs, context: getattr(x, "attrs", {})
+        # keep the attributes of x, the second parameter, for the main data variable
+        # but preserve original attributes for coordinates
+        def _where_keep_attrs(attrs, context):
+            # If we have x's attributes in the list, use them (for main data variable)
+            x_attrs = getattr(x, "attrs", {})
+            if x_attrs in attrs:
+                return x_attrs
+            # If x has no attributes (e.g., scalar), return empty dict
+            if not x_attrs:
+                return {}
+            # Otherwise, use override behavior (first non-empty) for coordinates
+            for attr in attrs:
+                if attr:
+                    return dict(attr)
+            return {}
+        keep_attrs = _where_keep_attrs
 
     # alignment for three arguments is complicated, so don't support it yet
     return apply_ufunc(

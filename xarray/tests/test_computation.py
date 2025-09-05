@@ -1937,6 +1937,36 @@ def test_where_attrs() -> None:
     assert actual.attrs == {}
 
 
+def test_where_attrs_coordinates() -> None:
+    """Test that xr.where preserves coordinate attributes when keep_attrs=True"""
+    # Create coordinate with attributes  
+    time_attrs = {"standard_name": "time", "long_name": "Time"}
+    time_coord = xr.DataArray(np.arange(3), dims=["time"], attrs=time_attrs)
+    
+    # Create data variable with different attributes
+    data_attrs = {"long_name": "Air temperature", "units": "K"}
+    data_var = xr.DataArray(
+        [10.0, 20.0, 30.0],
+        dims=["time"],
+        coords={"time": time_coord},
+        attrs=data_attrs,
+        name="air"
+    )
+    
+    # Test xr.where with keep_attrs=True
+    result = xr.where(True, data_var, data_var, keep_attrs=True)
+    
+    # Coordinate attributes should be preserved
+    assert result.time.attrs == time_attrs
+    # Data variable attributes should be preserved from x (second argument)
+    assert result.attrs == data_attrs
+    
+    # Test that this matches the instance method behavior
+    instance_result = data_var.where(True, data_var)
+    assert result.time.attrs == instance_result.time.attrs
+    assert result.attrs == instance_result.attrs
+
+
 @pytest.mark.parametrize(
     "use_dask", [pytest.param(False, id="nodask"), pytest.param(True, id="dask")]
 )
